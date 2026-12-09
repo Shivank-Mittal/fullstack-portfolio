@@ -1,0 +1,72 @@
+.eaten-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.eaten-week-title {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.eaten-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-xs);
+}
+
+.eaten-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.eaten-bar-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 32px;
+  height: 64px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.eaten-bar-label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+}
+
+.seg {
+  display: block;
+  width: 100%;
+}
+
+.seg-planned {
+  background: #1d9e75;
+}
+
+.seg-swapped {
+  background: #7f77dd;
+}
+
+.seg-skipped {
+  background: #ef9f27;
+}
+
+.eaten-legend {
+  display: flex;
+  gap: var(--space-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+}
+
+.seg-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}

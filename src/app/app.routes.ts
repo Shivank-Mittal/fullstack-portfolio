@@ -23,6 +23,11 @@ export const routes: Routes = [
     // and the viewers on the list (open in dev builds).
     children: [
       {
+        path: 'home',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./page/hub/hub.component').then((m) => m.HubComponent),
+      },
+      {
         path: 'resume',
         canActivate: [ownerGuard],
         loadComponent: () =>

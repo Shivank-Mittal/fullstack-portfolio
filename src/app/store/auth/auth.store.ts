@@ -73,15 +73,24 @@ export const AuthStore = signalStore(
 
       async verifyLogin() {
         if (!supabaseClient) return;
-        const { data, error } = await supabaseClient.auth.getSession();
-        const user = data?.session?.user ?? undefined;
+        if (authService.returningFromSignIn) authService.signingIn.set(true);
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          const user = data?.session?.user ?? undefined;
 
-        if (error || !user) {
-          clearUser();
-          return;
+          if (error || !user) {
+            clearUser();
+            return;
+          }
+          await authService.upsert();
+          setUser(user);
+          // Coming back from Google lands on the public home page; open the owner's Home instead.
+          if (authService.returningFromSignIn) {
+            router.navigateByUrl(store.isOwner() ? '/home' : '/nutrition');
+          }
+        } finally {
+          authService.signingIn.set(false);
         }
-        await authService.upsert();
-        setUser(user);
       },
 
       async signOut() {

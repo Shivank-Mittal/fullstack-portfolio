@@ -10,9 +10,11 @@
   </div>
 } @else {
   <div class="layout-mobile">
-    <app-topbar [navbarInfo]="userNavbarInfo()"></app-topbar>
     <main class="content">
       <router-outlet></router-outlet>
     </main>
+    @if (showTabs()) {
+      <app-tabbar [navbarInfo]="userNavbarInfo()" />
+    }
   </div>
 }

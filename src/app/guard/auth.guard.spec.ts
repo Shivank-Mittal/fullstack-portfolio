@@ -95,8 +95,8 @@ describe('authLoginGuard', () => {
     expect(run(false, false)).toBe(true);
   });
 
-  it('sends the owner to the resumes', () => {
-    expect(target(run(true, true))).toBe('/resume');
+  it('sends the owner to Home', () => {
+    expect(target(run(true, true))).toBe('/home');
   });
 
   it('sends a viewer to the nutrition plans', () => {

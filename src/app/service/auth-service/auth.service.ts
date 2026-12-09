@@ -1,7 +1,11 @@
-import { inject, Injectable } from '@angular/core';
-import { AuthStore } from '../../store/auth/auth.store';
+import { inject, Injectable, signal } from '@angular/core';
 import { SUPERBASE_CLIENT } from '../../../superbase/superbase.provider';
 import { environment } from '../../../environments/environment';
+
+// Read when the bundle loads, before Supabase reads the Google sign-in result from the URL and
+// tidies it away: a code or token there means the visitor is coming back from Google.
+const RETURNING_FROM_SIGN_IN =
+  typeof window !== 'undefined' && /[?#&](code|access_token)=/.test(window.location.href);
 
 @Injectable({
   providedIn: 'root',
@@ -9,8 +13,15 @@ import { environment } from '../../../environments/environment';
 export class AuthService {
   private readonly superbaseClient = inject(SUPERBASE_CLIENT);
 
+  /** True from the Google button until the page leaves, and on return until the session is read. */
+  readonly signingIn = signal(false);
+  readonly returningFromSignIn = RETURNING_FROM_SIGN_IN;
+
   async signInWithGoogle() {
-    this.superbaseClient?.auth.signInWithOAuth({
+    if (!this.superbaseClient) return;
+    this.signingIn.set(true);
+    // On success the browser leaves for Google, so signingIn stays on until then.
+    const { error } = await this.superbaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
         scopes:
@@ -21,6 +32,10 @@ export class AuthService {
         redirectTo: environment.authRedirectUrl,
       },
     });
+    if (error) {
+      this.signingIn.set(false);
+      throw error;
+    }
   }
 
   async fetchUser() {

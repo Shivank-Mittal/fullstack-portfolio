@@ -31,5 +31,5 @@ export const authLoginGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   if (!authStore.loggedIn()) return true;
-  return new RedirectCommand(router.parseUrl(authStore.isOwner() ? '/resume' : '/nutrition'));
+  return new RedirectCommand(router.parseUrl(authStore.isOwner() ? '/home' : '/nutrition'));
 };

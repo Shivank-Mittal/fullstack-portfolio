@@ -7,7 +7,15 @@ import {
   faGear,
   faListCheck,
   faUtensils,
+  faHouse,
 } from '@fortawesome/free-solid-svg-icons';
+
+export const HOME_SECTIONS: TUserNavSection = {
+  name: 'Overview',
+  id: 'overview',
+  enabled: true,
+  items: [{ name: 'Home', id: 'home', enabled: true, router: '/home', icon: faHouse }],
+};
 
 export const DOCUMENT_SECTIONS: TUserNavSection = {
   name: 'Documents',

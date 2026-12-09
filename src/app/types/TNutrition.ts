@@ -68,6 +68,15 @@ export type TNutritionMeal = TMacros & {
   position: number;
   items: TNutritionItem[];
   eaten_at: string | null;
+  /** The date and slot this meal is eaten in when swapped away from its own; null (or absent) on its own day. */
+  served_on?: string | null;
+  served_as?: TMealType | null;
+};
+
+/** A meal with the day it was planned on, as the swap views need it. */
+export type TPlannedMeal = TNutritionMeal & {
+  plan_date: string;
+  day_number: number | null;
 };
 
 export type TNutritionDay = TMacros & {

@@ -19,6 +19,49 @@
   </div>
 </div>
 
+<section class="eaten-week" data-test="eaten-week">
+  <h3 class="eaten-week-title">What you ate</h3>
+  <div class="stat-tiles">
+    <div class="stat-tile">
+      <span class="stat-label">Stuck to plan</span>
+      <span class="stat-value">{{ eatenWeek().stuckToPlan ?? '–' }}%</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Swapped meals</span>
+      <span class="stat-value">{{ eatenWeek().swapped }}</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Eaten kcal / day</span>
+      <span class="stat-value">{{ eatenWeek().avgCalories ?? '–' }}</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Protein / day</span>
+      <span class="stat-value">{{ eatenWeek().avgProtein ?? '–' }} g</span>
+    </div>
+  </div>
+  <div class="eaten-bars">
+    @for (day of eatenWeek().days; track day.date; let i = $index) {
+      <div
+        class="eaten-bar"
+        [attr.aria-label]="series().labels[i] + ': ' + dayLabel(day)"
+        role="img"
+      >
+        <div class="eaten-bar-stack">
+          <span class="seg seg-skipped" [style.height.%]="barHeight(day.skipped)"></span>
+          <span class="seg seg-swapped" [style.height.%]="barHeight(day.swapped)"></span>
+          <span class="seg seg-planned" [style.height.%]="barHeight(day.asPlanned)"></span>
+        </div>
+        <span class="eaten-bar-label">{{ series().labels[i] }}</span>
+      </div>
+    }
+  </div>
+  <div class="eaten-legend">
+    <span><i class="seg-dot seg-planned"></i>As planned</span>
+    <span><i class="seg-dot seg-swapped"></i>Swapped</span>
+    <span><i class="seg-dot seg-skipped"></i>Skipped</span>
+  </div>
+</section>
+
 <!-- ECharts needs a browser canvas, so the server render (and the first paint) shows the numbers. -->
 @defer (on idle) {
   <app-nutrition-week-chart [options]="chartOptions()" />

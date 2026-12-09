@@ -11,6 +11,7 @@ import { ContactComponent } from './features/contact/contact.component';
 import { FooterComponent } from './core/footer/footer.component';
 import { HomeComponent } from './page/home/home.component';
 import { ToasterComponent } from './components/toaster/toaster.component';
+import { SigninOverlayComponent } from './components/signin-overlay/signin-overlay.component';
 import { AuthService } from './service/auth-service/auth.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { AuthService } from './service/auth-service/auth.service';
     CommonModule,
     FooterComponent,
     ToasterComponent,
+    SigninOverlayComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
