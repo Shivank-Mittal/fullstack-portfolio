@@ -1,0 +1,110 @@
+<section class="hub" aria-labelledby="hub-title">
+  <header class="hub-header">
+    <h1 id="hub-title" class="hub-title">{{ greeting() }}</h1>
+    <p class="hub-date">{{ dateLabel }}</p>
+  </header>
+
+  <a class="hub-card hub-card-main" routerLink="/nutrition" data-test="card-nutrition">
+    <span class="hub-icon hub-icon-nutrition" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 3v7a3 3 0 0 0 3 3v8M10 3v7M7 3v4M17 21V3c-2 0-3.5 2-3.5 6s1.5 5 3.5 5" />
+      </svg>
+    </span>
+    <span class="hub-body">
+      <span class="hub-name">Nutrition <fa-icon [icon]="chevron" class="hub-chevron" /></span>
+      @let nLoad = nutrition();
+      @if (nLoad.state === 'loading') {
+        <span class="hub-line hub-wait">Loading today's plan…</span>
+      } @else if (nLoad.state === 'error') {
+        <span class="hub-line">Couldn't load today's plan</span>
+      } @else {
+        @let n = nLoad.value;
+        @if (n) {
+          <span class="hub-line">
+            @if (n.dayNumber) {
+              Day {{ n.dayNumber }} ·
+            }
+            {{ n.eatenKcal }} of {{ n.plannedKcal }} kcal
+          </span>
+          <span
+            class="hub-progress"
+            role="progressbar"
+            aria-label="Calories eaten today"
+            [attr.aria-valuenow]="eatenPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            ><span class="hub-progress-fill" [style.width.%]="eatenPercent()"></span
+          ></span>
+          <span class="hub-line">{{
+            n.nextMeal ? 'Next: ' + n.nextMeal : 'All eaten for today'
+          }}</span>
+        } @else {
+          <span class="hub-line">No plan for today</span>
+        }
+      }
+    </span>
+  </a>
+
+  <a class="hub-card" routerLink="/calendar" data-test="card-calendar">
+    <span class="hub-icon hub-icon-calendar" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="4" y="5" width="16" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M4 11h16" />
+      </svg>
+    </span>
+    <span class="hub-body">
+      <span class="hub-name">Calendar <fa-icon [icon]="chevron" class="hub-chevron" /></span>
+      @let cLoad = calendar();
+      @if (cLoad.state === 'loading') {
+        <span class="hub-line hub-wait">Loading today's events…</span>
+      } @else if (cLoad.state === 'error') {
+        <span class="hub-line">Couldn't load your calendar</span>
+      } @else {
+        @let c = cLoad.value;
+        <span class="hub-line">{{ c.next ? 'Next: ' + c.next : 'Nothing else today' }}</span>
+        <span class="hub-line">{{ c.count === 1 ? '1 event' : c.count + ' events' }} today</span>
+      }
+    </span>
+  </a>
+
+  <a class="hub-card" routerLink="/resume" data-test="card-resumes">
+    <span class="hub-icon hub-icon-resumes" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"
+        />
+      </svg>
+    </span>
+    <span class="hub-body">
+      <span class="hub-name">Resumes <fa-icon [icon]="chevron" class="hub-chevron" /></span>
+      @let rLoad = resumes();
+      @if (rLoad.state === 'loading') {
+        <span class="hub-line hub-wait">Loading your resumes…</span>
+      } @else if (rLoad.state === 'error') {
+        <span class="hub-line">Couldn't load your resumes</span>
+      } @else {
+        @let r = rLoad.value;
+        <span class="hub-line">
+          {{ r.count === 1 ? '1 resume' : r.count + ' resumes' }}
+          @if (r.updated) {
+            · updated {{ r.updated }}
+          }
+        </span>
+      }
+    </span>
+  </a>
+
+  @if (comingSoon.length) {
+    <div class="hub-soon" data-test="coming-soon">
+      @for (item of comingSoon; track item.id) {
+        <div class="hub-soon-card">
+          @if (item.icon) {
+            <fa-icon [icon]="item.icon" />
+          }
+          <span class="hub-soon-name">{{ item.name }}</span>
+          <span class="hub-soon-tag">Coming soon</span>
+        </div>
+      }
+    </div>
+  }
+</section>

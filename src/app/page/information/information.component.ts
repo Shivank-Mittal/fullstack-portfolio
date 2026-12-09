@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { AuthStore } from '../../store/auth/auth.store';
 import { SidebarComponent } from '../../core/sidebar/sidebar.component';
-import { TopbarComponent } from '../../core/topbar/topbar.component';
+import { TabbarComponent } from '../../core/tabbar/tabbar.component';
 import { ResponsiveService } from '../../service/responsive-service/responsive.service';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
@@ -9,6 +9,7 @@ import { TUserNavInfo } from '../../types/TUserNavItems';
 import {
   ACTIVITY_SECTIONS,
   DOCUMENT_SECTIONS,
+  HOME_SECTIONS,
   HEALTH_SECTIONS,
   JOB_SECTIONS,
   SCHEDULE_SECTIONS,
@@ -16,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-information',
-  imports: [SidebarComponent, TopbarComponent, CommonModule, RouterOutlet],
+  imports: [SidebarComponent, TabbarComponent, CommonModule, RouterOutlet],
   templateUrl: './information.component.html',
   styleUrl: './information.component.css',
 })
@@ -30,6 +31,7 @@ export class InformationComponent {
   protected readonly userNavbarInfo = computed<TUserNavInfo>(() =>
     this.authStore.isOwner()
       ? [
+          HOME_SECTIONS,
           DOCUMENT_SECTIONS,
           SCHEDULE_SECTIONS,
           HEALTH_SECTIONS,
@@ -37,5 +39,13 @@ export class InformationComponent {
           ACTIVITY_SECTIONS,
         ]
       : [HEALTH_SECTIONS],
+  );
+
+  // A viewer only has Nutrition, so there is nothing to switch between.
+  protected readonly showTabs = computed(
+    () =>
+      this.userNavbarInfo()
+        .flatMap((s) => s.items)
+        .filter((i) => i.enabled).length > 1,
   );
 }
