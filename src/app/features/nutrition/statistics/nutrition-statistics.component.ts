@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NutritionService } from '../../../service/nutrition/nutrition.service';
-import { TNutritionDay } from '../../../types/TNutrition';
+import { TNutritionDay, TPlannedMeal } from '../../../types/TNutrition';
+import { TDayAdherence, weekAdherence } from '../swaps/meal-swaps';
 import { shiftDate, todayIso, weekDates, weekSeries } from '../nutrition.utils';
 import { weekChartOptions } from './week-chart-options';
 import { NutritionWeekChartComponent } from './nutrition-week-chart.component';
@@ -17,7 +18,7 @@ const shortDay = (date: string) =>
   selector: 'app-nutrition-statistics',
   imports: [NutritionWeekChartComponent],
   templateUrl: './nutrition-statistics.component.html',
-  styleUrl: '../nutrition-views.css',
+  styleUrls: ['../nutrition-views.css', './eaten-week.css'],
 })
 export class NutritionStatisticsComponent {
   private readonly nutritionService = inject(NutritionService);
@@ -36,7 +37,26 @@ export class NutritionStatisticsComponent {
   });
   protected readonly chartOptions = computed(() => weekChartOptions(this.series()));
 
+  private readonly meals = signal<TPlannedMeal[]>([]);
+  /** What was actually eaten each day of the week, swaps included. */
+  protected readonly eatenWeek = computed(() =>
+    weekAdherence(this.meals(), this.series().dates, todayIso()),
+  );
+  /** The tallest day's meal count, so the daily bars share one scale. */
+  private readonly barMax = computed(() =>
+    Math.max(1, ...this.eatenWeek().days.map((d) => d.asPlanned + d.swapped + d.skipped)),
+  );
+
+  protected barHeight(count: number): number {
+    return Math.round((count / this.barMax()) * 100);
+  }
+
+  protected dayLabel(day: TDayAdherence): string {
+    return `${day.asPlanned} as planned, ${day.swapped} swapped, ${day.skipped} skipped`;
+  }
+
   constructor() {
+    this.loadMeals();
     effect(() => {
       const dates = weekDates(this.date());
       untracked(() => this.load(dates[0], dates[6]));
@@ -45,6 +65,14 @@ export class NutritionStatisticsComponent {
 
   protected step(by: number) {
     this.offsetWeeks.update((w) => w + by);
+  }
+
+  private async loadMeals() {
+    try {
+      this.meals.set(await this.nutritionService.listPlannedMeals());
+    } catch {
+      this.meals.set([]);
+    }
   }
 
   private async load(from: string, to: string) {

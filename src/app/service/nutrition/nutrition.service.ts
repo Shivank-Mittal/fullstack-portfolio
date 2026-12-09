@@ -4,9 +4,18 @@ import { SUPERBASE_CLIENT } from '../../../superbase/superbase.provider';
 import { environment } from '../../../environments/environment';
 import { AuthStore } from '../../store/auth/auth.store';
 import { NUTRITION_MOCK_DAYS } from '../../mock/nutrition.mock';
-import { TDishAppearance, TDishStat, TNutritionDay } from '../../types/TNutrition';
+import { applyFollow, applySwap } from '../../features/nutrition/swaps/meal-swaps';
+import {
+  TDishAppearance,
+  TDishStat,
+  TMealType,
+  TNutritionDay,
+  TNutritionMeal,
+  TPlannedMeal,
+} from '../../types/TNutrition';
 
 const DAY_SELECT = '*, meals:nutrition_meals(*)';
+const MEALS_PAGE_SIZE = 1000;
 
 const withSortedMeals = (day: TNutritionDay): TNutritionDay => ({
   ...day,
@@ -205,6 +214,49 @@ export class NutritionService {
     return (data as { eaten_at: string | null }).eaten_at;
   }
 
+  /** Every meal of every plan with its plan date: the swap views work these out together. */
+  async listPlannedMeals(): Promise<TPlannedMeal[]> {
+    if (this.useMock()) return structuredClone(this.mockPlanned());
+    if (!this.db) return [];
+
+    // The API returns at most 1000 rows per request, so read in pages.
+    type TRow = TNutritionMeal & { day: { plan_date: string; day_number: number | null } };
+    const rows: TRow[] = [];
+    for (let from = 0; ; from += MEALS_PAGE_SIZE) {
+      const { data, error } = await this.db
+        .from('nutrition_meals')
+        .select('*, day:nutrition_days(plan_date, day_number)')
+        .order('id')
+        .range(from, from + MEALS_PAGE_SIZE - 1);
+      if (error) throw error;
+      rows.push(...((data ?? []) as TRow[]));
+      if ((data ?? []).length < MEALS_PAGE_SIZE) break;
+    }
+    return rows.map(({ day, ...meal }) => ({ ...meal, ...day }));
+  }
+
+  /** Serves a meal in a slot on `date`, or back in its own slot when `date` is null. */
+  async swapMeal(mealId: string, date: string | null, slot: TMealType | null): Promise<void> {
+    if (this.useMock()) return applySwap(this.mockPlanned(), mealId, date, slot);
+    if (!this.db) throw new Error('Supabase is not available');
+
+    const { error } = await this.db.rpc('swap_meal', {
+      p_meal_id: mealId,
+      p_date: date,
+      p_slot: slot,
+    });
+    if (error) throw error;
+  }
+
+  /** Serves every uneaten meal of `source` on `date`, keeping slots already eaten there. */
+  async followDay(source: string, date: string): Promise<void> {
+    if (this.useMock()) return applyFollow(this.mockPlanned(), source, date);
+    if (!this.db) throw new Error('Supabase is not available');
+
+    const { error } = await this.db.rpc('follow_day', { p_source: source, p_date: date });
+    if (error) throw error;
+  }
+
   // Dev builds show sample plans to a logged-out visitor so the page can be tried without Google login.
   private useMock(): boolean {
     return !environment.production && !this.authStore.loggedIn();
@@ -212,5 +264,14 @@ export class NutritionService {
 
   private mock(): TNutritionDay[] {
     return (this.mockDays ??= structuredClone(NUTRITION_MOCK_DAYS));
+  }
+
+  // The sample meals themselves, tagged with their day, so swaps show up in every sample view.
+  private mockPlanned(): TPlannedMeal[] {
+    return this.mock().flatMap((day) =>
+      day.meals.map((meal) =>
+        Object.assign(meal, { plan_date: day.plan_date, day_number: day.day_number }),
+      ),
+    );
   }
 }

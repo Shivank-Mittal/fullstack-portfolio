@@ -48,6 +48,7 @@ describe('NutritionComponent', () => {
       canEdit: vi.fn().mockReturnValue(true),
       listDishes: vi.fn().mockResolvedValue([]),
       getDishAppearances: vi.fn().mockResolvedValue([]),
+      listPlannedMeals: vi.fn().mockResolvedValue([]),
     };
     await TestBed.configureTestingModule({
       imports: [NutritionComponent],

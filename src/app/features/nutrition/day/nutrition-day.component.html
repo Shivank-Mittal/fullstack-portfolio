@@ -60,38 +60,135 @@
     </section>
 
     <section class="meals">
-      @for (meal of day.meals; track meal.id) {
-        <div class="meal" [class.meal-eaten]="meal.eaten_at">
-          <label class="meal-head">
-            <input
-              type="checkbox"
-              class="meal-check"
-              [checked]="!!meal.eaten_at"
-              [disabled]="!canEdit()"
-              (change)="toggle(meal, $any($event.target))"
-              [attr.aria-label]="'Mark ' + meal.label + ' as eaten'"
-            />
-            <span class="meal-name">
-              {{ meal.label }}
-              @if (meal.time_window) {
-                <span class="quiet">· {{ meal.time_window }}</span>
+      @for (slot of slots(); track slot.meal_type) {
+        @let meal = slot.meal ?? slot.own;
+        <div
+          class="meal"
+          data-test="slot"
+          [class.meal-eaten]="slot.meal?.eaten_at"
+          [class.meal-away]="!slot.meal"
+        >
+          @if (slot.meal; as served) {
+            <label class="meal-head">
+              <input
+                type="checkbox"
+                class="meal-check"
+                [checked]="!!served.eaten_at"
+                [disabled]="!canEdit()"
+                (change)="toggle(served, $any($event.target))"
+                [attr.aria-label]="'Mark ' + served.label + ' as eaten'"
+              />
+              <span class="meal-name">
+                {{ slot.own?.label ?? typeLabels[slot.meal_type] }}
+                @if (served.time_window) {
+                  <span class="quiet">· {{ served.time_window }}</span>
+                }
+                @if (canEdit() && !served.eaten_at) {
+                  <ng-container *ngTemplateOutlet="swapIcon; context: { $implicit: slot }" />
+                }
+              </span>
+              <span class="meal-kcal">{{ served.calories }} kcal</span>
+            </label>
+          } @else if (slot.own; as own) {
+            <div class="meal-head">
+              <span class="meal-check-space" aria-hidden="true"></span>
+              <span class="meal-name"
+                >{{ own.label }}
+                @if (canEdit()) {
+                  <ng-container *ngTemplateOutlet="swapIcon; context: { $implicit: slot }" />
+                }
+              </span>
+              <span class="meal-kcal quiet">{{ own.calories }} kcal</span>
+            </div>
+          }
+
+          <div class="meal-swap">
+            @if (swappedIn(slot)) {
+              <span class="swap-badge swap-badge-in" data-test="from">{{
+                fromLabel(slot.meal!)
+              }}</span>
+              @if (slot.own; as own) {
+                <span class="quiet">instead of {{ title(own) }}</span>
               }
-            </span>
-            <span class="meal-kcal">{{ meal.calories }} kcal</span>
-          </label>
-          <ul class="meal-items">
-            @for (item of meal.items; track $index) {
-              <li>
-                <span
-                  >{{ item.name }} <span class="quiet">· {{ item.quantity }}</span></span
+              @if (canEdit() && !slot.meal!.eaten_at) {
+                <button
+                  type="button"
+                  class="link-button"
+                  [disabled]="busy()"
+                  (click)="swap(slot.meal!.id, null)"
                 >
-                <span class="quiet">{{ item.calories }}</span>
-              </li>
+                  Undo
+                </button>
+              }
+            } @else if (!slot.meal && slot.own; as own) {
+              <span class="swap-badge swap-badge-away" data-test="away">{{
+                stateTag(slot.own!)
+              }}</span>
+              @if (canEdit()) {
+                <button
+                  type="button"
+                  class="link-button"
+                  [disabled]="busy()"
+                  (click)="swap(slot.own!.id, slot.meal_type)"
+                >
+                  Bring back
+                </button>
+              }
+            } @else if (slot.meal && isWaiting(slot.meal)) {
+              <span class="swap-badge swap-badge-away">Not eaten yet</span>
             }
-          </ul>
+          </div>
+
+          @if (picking() === slot.meal_type) {
+            <app-nutrition-swap-calendar
+              [meals]="meals()"
+              [date]="date()"
+              [slot]="slot.meal_type"
+              [today]="today"
+              (picked)="swap($event, slot.meal_type)"
+              (followed)="follow($event)"
+              (closed)="picking.set(null)"
+            />
+          }
+
+          @if (meal) {
+            <ul class="meal-items">
+              @for (item of meal.items; track $index) {
+                <li>
+                  <span
+                    >{{ item.name }} <span class="quiet">· {{ item.quantity }}</span></span
+                  >
+                  <span class="quiet">{{ item.calories }}</span>
+                </li>
+              }
+            </ul>
+          }
         </div>
       }
     </section>
+
+    @if (isToday() && canEdit() && waiting().length) {
+      <section class="waiting" data-test="not-eaten">
+        <h3>Not eaten yet</h3>
+        @for (meal of waiting(); track meal.id) {
+          <div class="waiting-row">
+            <span class="waiting-text">
+              <span>{{ title(meal) }}</span>
+              <span class="quiet">{{ waitingMeta(meal) }}</span>
+            </span>
+            <button
+              type="button"
+              class="eat-today-button"
+              data-test="eat-today"
+              [disabled]="busy()"
+              (click)="swap(meal.id, meal.meal_type, today)"
+            >
+              Eat today
+            </button>
+          </div>
+        }
+      </section>
+    }
 
     @if (day.guidelines.length) {
       <section class="guidelines">
@@ -107,3 +204,27 @@
     <p class="empty">No plan saved for this day.</p>
   }
 </article>
+
+<ng-template #swapIcon let-slot>
+  <button
+    type="button"
+    class="swap-icon"
+    data-test="open-swap"
+    [class.swap-icon-open]="picking() === slot.meal_type"
+    [disabled]="busy()"
+    [attr.aria-label]="'Swap ' + slotName(slot)"
+    [attr.aria-expanded]="picking() === slot.meal_type"
+    (click)="$event.preventDefault(); openSwap(slot.meal_type)"
+  >
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+</ng-template>

@@ -1,0 +1,97 @@
+<section class="picker" aria-label="Swap meal">
+  @if (chosen(); as chosenDate) {
+    <header class="picker-head">
+      <button type="button" class="picker-back" data-test="back" (click)="chosen.set(null)">
+        ‹ Back
+      </button>
+      <h3>{{ chosenTitle() }}</h3>
+      <button type="button" class="picker-close" aria-label="Close" (click)="closed.emit()">
+        ✕
+      </button>
+    </header>
+
+    @for (meal of choices(); track meal.id) {
+      @if (usable(meal)) {
+        <div class="picker-row" data-test="choice">
+          <span class="picker-text">
+            <span>{{ typeLabels[meal.meal_type] }}</span>
+            <span class="picker-meta">{{ title(meal) }}</span>
+          </span>
+          <button type="button" class="picker-use" data-test="use" (click)="picked.emit(meal.id)">
+            Use
+          </button>
+        </div>
+      } @else {
+        <div class="picker-row picker-row-off" data-test="choice">
+          <span class="picker-text">
+            <span>{{ typeLabels[meal.meal_type] }}</span>
+            <span class="picker-meta">{{ title(meal) }}</span>
+          </span>
+          <span class="swap-tag swap-tag-eaten">{{
+            meal.eaten_at ? tag(meal) : 'Already here'
+          }}</span>
+        </div>
+      }
+    }
+
+    @if (followCount()) {
+      <button
+        type="button"
+        class="picker-follow"
+        data-test="follow"
+        (click)="followed.emit(chosenDate)"
+      >
+        Follow whole day instead ({{ followCount() }} meal{{ followCount() === 1 ? '' : 's' }})
+      </button>
+    }
+  } @else {
+    <header class="picker-head">
+      <h3>Swap {{ slotLabel() }} from…</h3>
+      <button type="button" class="picker-close" aria-label="Close" (click)="closed.emit()">
+        ✕
+      </button>
+    </header>
+    <div class="cal-nav">
+      <button type="button" class="cal-arrow" aria-label="Previous month" (click)="stepMonth(-1)">
+        ‹
+      </button>
+      <span>{{ monthLabel() }}</span>
+      <button type="button" class="cal-arrow" aria-label="Next month" (click)="stepMonth(1)">
+        ›
+      </button>
+    </div>
+    <div class="cal">
+      @for (w of weekdays; track $index) {
+        <span class="cal-weekday">{{ w }}</span>
+      }
+      @for (cell of cells(); track $index) {
+        @if (cell) {
+          @let mark = marks().get(cell);
+          <button
+            type="button"
+            class="cal-day"
+            data-test="cal-day"
+            [attr.data-date]="cell"
+            [class.cal-today]="cell === today()"
+            [class.cal-target]="cell === date()"
+            [disabled]="!mark"
+            (click)="chosen.set(cell)"
+          >
+            {{ dayNumber(cell) }}
+            <i
+              class="cal-dot"
+              [class.cal-dot-missed]="mark === 'missed'"
+              [class.cal-dot-coming]="mark === 'coming'"
+            ></i>
+          </button>
+        } @else {
+          <span></span>
+        }
+      }
+    </div>
+    <div class="cal-legend">
+      <span><i class="cal-dot cal-dot-missed"></i>Meals not eaten</span>
+      <span><i class="cal-dot cal-dot-coming"></i>Coming up</span>
+    </div>
+  }
+</section>
